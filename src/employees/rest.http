@@ -1,0 +1,13 @@
+POST http://localhost:3000/employees
+Content-Type: application/json
+
+{
+  "email": "ken@example.com",
+  "firstname": "ken",
+  "lastname": "tan"
+}
+
+###
+
+GET http://localhost:3000/employees
+Content-Type: application/json
