@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EmployeesController } from './employees.controller';
-import { Employee, EmployeesService } from './employees.service';
+import { EmployeesService } from './employees.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { Employee } from './entities/employee.entity';
 
 describe('EmployeesController', () => {
   let controller: EmployeesController;
@@ -14,8 +15,8 @@ describe('EmployeesController', () => {
         {
           provide: EmployeesService,
           useValue: {
-            create: jest.fn(),
-            findAll: jest.fn(),
+            create: jest.fn().mockResolvedValue(undefined), // Use mockResolvedValue
+            findAll: jest.fn().mockResolvedValue(undefined), // Use mockResolvedValue
           },
         },
       ],
@@ -30,7 +31,7 @@ describe('EmployeesController', () => {
   });
 
   describe('create', () => {
-    it('should call the service create method and return the created employee', () => {
+    it('should call the service create method and return the created employee', async () => {
       const createEmployeeDto: CreateEmployeeDto = {
         email: 'john@example.com',
         firstname: 'John',
@@ -42,18 +43,19 @@ describe('EmployeesController', () => {
         ...createEmployeeDto,
       };
 
-      jest.spyOn(service, 'create').mockReturnValue(expectedEmployee);
+      jest
+        .spyOn(service, 'create')
+        .mockResolvedValue(expectedEmployee as Employee);
 
-      const result = controller.create(createEmployeeDto);
+      const result = await controller.create(createEmployeeDto);
 
       expect(result).toEqual(expectedEmployee);
-
       expect(service.create).toHaveBeenCalledWith(createEmployeeDto);
     });
   });
 
   describe('findAll', () => {
-    it('should call the service findALl method and return the result', () => {
+    it('should call the service findAll method and return the result', async () => {
       const expectedEmployees: Employee[] = [
         {
           id: 1,
@@ -63,9 +65,9 @@ describe('EmployeesController', () => {
         },
       ];
 
-      jest.spyOn(service, 'findAll').mockReturnValue(expectedEmployees);
+      jest.spyOn(service, 'findAll').mockResolvedValue(expectedEmployees);
 
-      const result = controller.findAll();
+      const result = await controller.findAll();
 
       expect(result).toEqual(expectedEmployees);
       expect(service.findAll).toHaveBeenCalled();

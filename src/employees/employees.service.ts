@@ -1,30 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
-
-export class Employee {
-  id: number;
-  email: string;
-  firstname: string;
-  lastname: string;
-}
+import { Employee } from './entities/employee.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class EmployeesService {
-  private readonly employees: Employee[] = [];
-  private lastId = 0;
+  constructor(
+    @InjectRepository(Employee)
+    private readonly repository: Repository<Employee>,
+  ) {}
 
-  create(createEmployeeDto: CreateEmployeeDto): Employee {
-    const newEmployee: Employee = {
-      id: ++this.lastId,
-      ...createEmployeeDto,
-    };
-
-    this.employees.push(newEmployee);
-
-    return newEmployee;
+  async create(createEmployeeDto: CreateEmployeeDto): Promise<Employee> {
+    const newEmployee = this.repository.create(createEmployeeDto);
+    // save() returns the persisted entity with the id
+    return this.repository.save(newEmployee);
   }
 
-  findAll(): Employee[] {
-    return this.employees;
+  async findAll(): Promise<Employee[]> {
+    return this.repository.find();
   }
 }

@@ -1,16 +1,30 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EmployeesService } from './employees.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { Employee } from './entities/employee.entity';
+import { Repository } from 'typeorm';
 
 describe('EmployeesService', () => {
   let service: EmployeesService;
+  let repository: Repository<Employee>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [EmployeesService],
+      providers: [
+        EmployeesService,
+        {
+          provide: getRepositoryToken(Employee),
+          useValue: {
+            find: jest.fn(),
+            create: jest.fn(),
+            save: jest.fn(),
+          },
+        },
+      ],
     }).compile();
-
     service = module.get<EmployeesService>(EmployeesService);
+    repository = module.get<Repository<Employee>>(getRepositoryToken(Employee));
   });
 
   it('should be defined', () => {
@@ -18,47 +32,52 @@ describe('EmployeesService', () => {
   });
 
   describe('create', () => {
-    it('should create and return an employee with an id', () => {
+    it('should use the repository to create and save a new employee', async () => {
       const createEmployeeDto: CreateEmployeeDto = {
         email: 'john@example.com',
-
         firstname: 'John',
         lastname: 'Doe',
       };
 
-      const expectedEmployee = {
-        id: expect.any(Number),
+      const newEmployeeEntity = {
+        ...createEmployeeDto,
+      } as Employee; // The object before it's saved (no id)
+
+      const savedEmployee = {
+        id: 1,
         ...createEmployeeDto,
       };
 
-      const newEmployee = service.create(createEmployeeDto);
+      jest.spyOn(repository, 'create').mockReturnValue(newEmployeeEntity);
+      jest.spyOn(repository, 'save').mockResolvedValue(savedEmployee);
 
-      expect(newEmployee).toEqual(expectedEmployee);
+      const result = await service.create(createEmployeeDto);
+
+      expect(repository.create).toHaveBeenCalledWith(createEmployeeDto);
+      expect(repository.save).toHaveBeenCalledWith(newEmployeeEntity);
+      expect(result).toEqual(savedEmployee);
     });
   });
 
   describe('findAll', () => {
-    it('should return an array of employees', () => {
-      const employee1 = {
-        email: 'ken@example.com',
-        firstname: 'Ken',
-        lastname: 'Doe',
-      };
-      const employee2 = {
-        email: 'john@example.com',
-        firstname: 'John',
-        lastname: 'Doe',
-      };
-      service.create(employee1);
-      service.create(employee2);
+    it('should return an array of employees', async () => {
+      const mockEmployees: Employee[] = [
+        {
+          id: 1,
+          email: 'test@test.com',
+          firstname: 'Test',
+          lastname: 'User',
+        },
+      ];
+      // Mock the repository's find method to return our mock data
+      jest.spyOn(repository, 'find').mockResolvedValue(mockEmployees);
 
-      const employees = service.findAll();
+      // Call the service method
+      const result = await service.findAll();
 
-      expect(employees).toBeInstanceOf(Array);
-      expect(employees).toHaveLength(2);
-
-      expect(employees[0]).toEqual(expect.objectContaining(employee1));
-      expect(employees[1]).toEqual(expect.objectContaining(employee2));
+      // Assertions
+      expect(result).toEqual(mockEmployees);
+      expect(repository.find).toHaveBeenCalled();
     });
   });
 });
